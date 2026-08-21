@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Functional Image Editor</title>
+
+  <style>
+    * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    background: #111827;
+    color: white;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 30px;
+}
+
+.app {
+    width: 100%;
+    max-width: 1000px;
+    text-align: center;
+}
+
+h1 {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #9ca3af;
+    margin-bottom: 25px;
+}
+
+.canvas-container {
+    width: 100%;
+    min-height: 300px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: #1f2937;
+    border: 2px solid #374151;
+    border-radius: 12px;
+
+    padding: 15px;
+}
+
+canvas {
+    max-width: 100%;
+    height: auto;
+
+    display: block;
+
+    border-radius: 8px;
+}
+
+.btn-group {
+    margin-top: 25px;
+
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+
+    gap: 10px;
+}
+
+button {
+    border: none;
+    border-radius: 6px;
+
+    padding: 12px 22px;
+
+    background: #374151;
+    color: white;
+
+    font-size: 15px;
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: 0.2s ease;
+}
+
+button:hover {
+    background: #4b5563;
+    transform: translateY(-2px);
+}
+
+.reset-btn {
+    background: #dc2626;
+}
+
+.reset-btn:hover {
+    background: #ef4444;
+}
+
+#status {
+    margin-top: 20px;
+    color: #9ca3af;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 15px;
+    }
+
+    h1 {
+        font-size: 2rem;
+    }
+
+    button {
+        width: 100%;
+    }
+
+    .btn-group {
+        flex-direction: column;
+    }
+}
+  </style>
+</head>
+
+<body>
+
+    <main class="app">
+        <h1>Functional Image Editor</h1>
+
+        <p class="subtitle">
+            Pure Functions • Higher-Order Functions • Callbacks
+        </p>
+
+        <div class="canvas-container">
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div class="btn-group">
+            <button onclick="applyTransform(grayscale)">
+                Grayscale
+            </button>
+
+            <button onclick="applyTransform(invert)">
+                Invert
+            </button>
+
+            <button onclick="applyTransform(brighten)">
+                Brighten
+            </button>
+
+            <button class="reset-btn" onclick="resetImage()">
+                Reset
+            </button>
+        </div>
+
+        <p id="status">Loading image...</p>
+    </main>
+
+    <script>
+      const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const statusText = document.getElementById("status");
+
+let originalImgData = null;
+
+
+// ==========================================
+// PURE FUNCTIONS
+// ==========================================
+
+// Grayscale filter
+const grayscale = (r, g, b) => {
+
+    const value =
+        0.2126 * r +
+        0.7152 * g +
+        0.0722 * b;
+
+    return [value, value, value];
+};
+
+
+// Invert filter
+const invert = (r, g, b) => {
+
+    return [
+        255 - r,
+        255 - g,
+        255 - b
+    ];
+};
+
+
+// Brightness filter
+const brighten = (r, g, b) => {
+
+    return [
+        Math.min(255, r + 30),
+        Math.min(255, g + 30),
+        Math.min(255, b + 30)
+    ];
+};
+
+
+// ==========================================
+// HIGH-ORDER FUNCTION
+// ==========================================
+
+function applyTransform(filterCallback) {
+
+    if (!originalImgData) {
+        return;
+    }
+
+    // Create a copy of the original image data
+    const imgData = ctx.createImageData(originalImgData);
+
+    imgData.data.set(originalImgData.data);
+
+    const pixels = imgData.data;
+
+
+    // Process every pixel
+    for (let i = 0; i < pixels.length; i += 4) {
+
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+
+        // Callback function is executed here
+        const [newR, newG, newB] =
+            filterCallback(r, g, b);
+
+        pixels[i] = newR;
+        pixels[i + 1] = newG;
+        pixels[i + 2] = newB;
+
+        // Alpha channel remains unchanged
+    }
+
+
+    // Display transformed image
+    ctx.putImageData(imgData, 0, 0);
+}
+
+
+// ==========================================
+// RESET FUNCTION
+// ==========================================
+
+function resetImage() {
+
+    if (!originalImgData) {
+        return;
+    }
+
+    ctx.putImageData(originalImgData, 0, 0);
+
+    statusText.textContent = "Original image restored.";
+}
+
+
+// ==========================================
+// LOAD IMAGE
+// ==========================================
+
+const img = new Image();
+
+img.crossOrigin = "anonymous";
+
+img.src = "https://picsum.photos/900/600";
+
+
+img.onload = () => {
+
+    canvas.width = img.width;
+    canvas.height = img.height;
+
+    ctx.drawImage(img, 0, 0);
+
+
+    // Store original image
+    originalImgData =
+        ctx.getImageData(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+
+    statusText.textContent =
+        "Image loaded. Choose a filter.";
+};
+
+
+img.onerror = () => {
+
+    statusText.textContent =
+        "Unable to load image.";
+};
+    </script>
+
+</body>
+</html>
